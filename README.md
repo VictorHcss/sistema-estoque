@@ -9,9 +9,15 @@ Aplicacao de estoque por lotes para demonstrar regras de separacao, operacoes tr
 - **Persistencia:** PostgreSQL com migracoes Flyway.
 - **Testes:** JUnit para as regras puras de separacao de lotes.
 
-## Executar (um comando só)
+## Executar (um clique)
 
-Pré-requisito: **Docker Desktop** aberto. Na raiz do projeto:
+Pré-requisito: **Docker Desktop** instalado.
+
+Dê dois cliques em **`iniciar.cmd`** (ou rode `.\iniciar.cmd` no terminal). O script abre o Docker Desktop se ele estiver fechado, sobe banco, API e front-end, espera tudo ficar pronto e abre o navegador. Para parar, dê dois cliques em **`parar.cmd`**.
+
+### Pelo terminal
+
+Com o Docker Desktop aberto, na raiz do projeto:
 
 ```powershell
 docker compose up
