@@ -17,11 +17,25 @@ Dê dois cliques em **`iniciar.cmd`** (ou rode `.\iniciar.cmd` no terminal). O s
 
 ### Pelo terminal
 
-Com o Docker Desktop aberto, na raiz do projeto:
+Com o Docker Desktop aberto, na raiz do projeto (como num projeto Node comum):
 
 ```powershell
-docker compose up
+npm run dev
 ```
+
+Isso sobe banco, API e front-end juntos e mostra os logs no terminal. `Ctrl+C` para tudo. Outros atalhos:
+
+| Comando | O que faz |
+|---|---|
+| `npm run dev` | Sobe tudo e mostra os logs (`Ctrl+C` para) |
+| `npm start` | Sobe tudo em segundo plano |
+| `npm run stop` | Para tudo (os dados do banco ficam) |
+| `npm run logs` | Acompanha os logs |
+| `npm run restart:api` | Reinicia só a API (depois de mudar código Java) |
+| `npm test` | Roda os testes do backend |
+| `npm run reset` | Para tudo e apaga o banco |
+
+Os atalhos só chamam o `docker compose` (`npm run dev` = `docker compose up`), então não é preciso `npm install` na raiz.
 
 Abra http://localhost:5173. O Compose sobe três contêineres:
 

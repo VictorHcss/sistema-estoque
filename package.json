@@ -1,0 +1,14 @@
+{
+  "name": "sistema-estoque",
+  "private": true,
+  "description": "Atalhos para rodar o sistema inteiro (banco, API e front-end) com Docker",
+  "scripts": {
+    "dev": "docker compose up",
+    "start": "docker compose up -d",
+    "stop": "docker compose down",
+    "logs": "docker compose logs -f",
+    "restart:api": "docker compose restart api",
+    "test": "docker compose run --rm --no-deps api mvn -q -pl backend test",
+    "reset": "docker compose down -v"
+  }
+}
