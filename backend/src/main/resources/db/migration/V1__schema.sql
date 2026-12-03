@@ -1,0 +1,7 @@
+CREATE TABLE products (id BIGSERIAL PRIMARY KEY,sku VARCHAR(60) NOT NULL UNIQUE,name VARCHAR(160) NOT NULL,policy VARCHAR(8) NOT NULL CHECK(policy IN ('FIFO','FEFO')),active BOOLEAN NOT NULL DEFAULT TRUE,created_at TIMESTAMPTZ NOT NULL DEFAULT now());
+CREATE TABLE inventory_lots (id BIGSERIAL PRIMARY KEY,product_id BIGINT NOT NULL REFERENCES products(id),lot_code VARCHAR(80) NOT NULL,received_at TIMESTAMPTZ NOT NULL,expires_on DATE,quantity INTEGER NOT NULL CHECK(quantity>=0),created_at TIMESTAMPTZ NOT NULL DEFAULT now(),UNIQUE(product_id,lot_code));
+CREATE INDEX idx_lots_fifo ON inventory_lots(product_id,received_at,id) WHERE quantity>0;
+CREATE INDEX idx_lots_fefo ON inventory_lots(product_id,expires_on,received_at,id) WHERE quantity>0;
+CREATE TABLE stock_movements (id BIGSERIAL PRIMARY KEY,product_id BIGINT NOT NULL REFERENCES products(id),lot_id BIGINT REFERENCES inventory_lots(id),type VARCHAR(10) NOT NULL CHECK(type IN ('IN','OUT')),quantity INTEGER NOT NULL CHECK(quantity>0),reason VARCHAR(240) NOT NULL,occurred_at TIMESTAMPTZ NOT NULL DEFAULT now(),idempotency_key VARCHAR(120) NOT NULL);
+CREATE INDEX idx_movements_recent ON stock_movements(occurred_at DESC,id DESC);
+CREATE TABLE idempotency_records (id BIGSERIAL PRIMARY KEY,idempotency_key VARCHAR(120) NOT NULL UNIQUE,request_hash VARCHAR(64) NOT NULL,response_body JSONB NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT now());

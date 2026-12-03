@@ -9,42 +9,68 @@ Aplicacao de estoque por lotes para demonstrar regras de separacao, operacoes tr
 - **Persistencia:** PostgreSQL com migracoes Flyway.
 - **Testes:** JUnit para as regras puras de separacao de lotes.
 
-## Executar no Windows com Docker
+## Executar (um comando só)
 
-Pre-requisitos: Docker Desktop e Node.js 20+. O Compose inicia PostgreSQL e a API Java/Maven dentro de contêineres, então não é preciso instalar Maven no Windows.
+Pré-requisito: **Docker Desktop** aberto. Na raiz do projeto:
 
-1. No terminal da raiz do projeto, rode `docker compose up api`. Na primeira vez, o Docker baixa as imagens e o Maven baixa as dependências.
-2. Em outro terminal, rode `cd frontend`, `npm install` e `npm run dev`.
-3. Abra http://localhost:5173. O Vite encaminha chamadas `/api` para a API em http://localhost:8080.
+```powershell
+docker compose up
+```
 
-O PostgreSQL usa a porta **5433** no computador e a porta 5432 dentro do Docker. Isso evita conflito quando outro PostgreSQL já estiver usando 5432. A API no contêiner acessa o banco pelo endereço interno `db:5432`.
+Abra http://localhost:5173. O Compose sobe três contêineres:
 
-Para parar os serviços, pressione `Ctrl+C` no terminal do Compose. Os dados do banco ficam preservados no volume `estoque_data`.
+| Serviço | O que é | Porta no seu PC |
+|---|---|---|
+| `db` | PostgreSQL | 5433 |
+| `api` | API Java (Maven + Spring Boot) | 8080 |
+| `web` | Front-end React (Vite) | 5173 |
 
-Se Maven já estiver instalado, também é possível iniciar o banco com `docker compose up -d db` e rodar a API no Windows com `mvn -pl backend spring-boot:run`.
+A primeira vez demora alguns minutos, porque o Docker baixa as imagens e as dependências. Depois fica rápido.
 
-Rode os testes automatizados com `mvn -pl backend test`.
+- **Parar:** `Ctrl+C` no terminal, ou `docker compose down` se você subiu com `docker compose up -d` (em segundo plano).
+- **Dados:** ficam no volume `estoque_data` e sobrevivem ao `down`. Para apagar tudo e começar do zero: `docker compose down -v`.
+- **Mudou código Java?** Reinicie só a API: `docker compose restart api`. Mudanças no front aparecem sozinhas no navegador.
+
+O PostgreSQL usa a porta 5433 no computador (e 5432 dentro do Docker) para não brigar com outro PostgreSQL instalado.
+
+## Maven e o Maven Wrapper
+
+**Maven** é a ferramenta de build do Java: baixa as bibliotecas listadas no `pom.xml`, compila, roda os testes e inicia a aplicação. (É o equivalente ao `npm` do JavaScript ou ao `composer` do PHP.)
+
+Você **não precisa instalar o Maven**: o projeto tem o **Maven Wrapper** (`mvnw.cmd`), que baixa a versão certa sozinho na primeira vez. Só precisa do Java 17. Exemplos, na raiz do projeto:
+
+```powershell
+.\mvnw.cmd -pl backend test
+```
+
+```powershell
+.\mvnw.cmd -pl backend spring-boot:run
+```
+
+O primeiro roda os testes. O segundo roda a API direto no Windows (com o banco no Docker: `docker compose up -d db`). Isso é útil para depurar a API pela IDE.
 
 ## O que cada requisito demonstra
 
 - **Idempotencia:** `Idempotency-Key` identifica cada entrada/saida. O registro da chave, o hash do pedido e a resposta ficam no mesmo commit da movimentacao. Repetir chave e corpo devolve a resposta gravada; reutilizar a chave com outro corpo e rejeitado.
-- **FIFO / FEFO:** cada produto define a politica. FIFO ordena por recebimento; FEFO ordena por validade, deixando lotes sem validade por ultimo. Lotes vencidos nao podem ser consumidos.
+- **Lotes:** a saida consome os lotes do mais antigo para o mais novo. Lotes vencidos nao podem ser consumidos.
 - **Concorrencia:** a transacao bloqueia a chave de idempotencia e a linha do produto; os lotes elegiveis tambem sao bloqueados em ordem deterministica. Duas saidas concorrentes do mesmo produto nao consomem o mesmo saldo.
 - **Transacoes:** baixar lotes, criar o historico e armazenar a resposta idempotente ocorre numa transacao. Uma falha desfaz o conjunto.
 - **Historico:** cada parcela de lote consumida gera uma movimentacao com tipo, quantidade, motivo, data, produto e lote.
 - **Regras e erros:** validacao dos campos na API, quantidade positiva, produto ativo, estoque suficiente, chave obrigatoria e erros HTTP com codigos consistentes.
 - **Arquitetura em camadas:** `api` cuida de HTTP/validacao, `service` implementa os casos de uso, e Flyway/SQL representam a persistencia.
-- **Testes:** `LotAllocatorTest` verifica consumo de varios lotes e rejeicao de saldo insuficiente.
+- **Testes:** `LotAllocatorTest` (rode com `.\mvnw.cmd -pl backend test`) verifica consumo de varios lotes e rejeicao de saldo insuficiente.
 
 ## Endpoints
 
-- `POST /api/products`: cria produto. Exemplo: `{"sku":"CAF-001","name":"Cafe","policy":"FEFO"}`
+- `POST /api/products`: cria produto. Exemplo: `{"sku":"CAF-001","name":"Cafe"}`
 - `GET /api/products`: lista produtos e saldo consolidado.
 - `POST /api/movements/in`: entrada de lote.
-- `POST /api/movements/out`: saida FIFO/FEFO.
+- `POST /api/movements/out`: saida, consumindo os lotes mais antigos primeiro.
 - `GET /api/movements`: historico recente.
 - `GET /api/health`: verificacao simples da API.
 
 Para entradas, envie `Idempotency-Key` e um corpo como `{"productId":1,"lotCode":"LOTE-A","quantity":10,"receivedAt":"2026-11-27T12:00:00Z","expiresOn":"2027-05-01","reason":"Compra"}`. Para saidas, use `{"productId":1,"quantity":4,"reason":"Pedido 42"}`.
 
 Os testes atuais cobrem a alocacao por lotes. A validacao concorrente e transacional da integracao completa pode ser ampliada com testes de integracao usando PostgreSQL.
+
+Victor H.

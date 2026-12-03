@@ -1,0 +1,11 @@
+spring:
+  application:
+    name: sistema-estoque
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5433/estoque}
+    username: ${DB_USER:estoque}
+    password: ${DB_PASSWORD:estoque}
+  flyway:
+    enabled: true
+server:
+  port: 8080
